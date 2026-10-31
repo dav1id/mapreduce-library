@@ -15,7 +15,7 @@ typedef struct ThreadPool_job_t {
 
 typedef struct {
     unsigned int size;       // no. jobs in the queue
-    ThreadPool_job_t* head;  // pointer to the first (shortest) job
+    ThreadPool_job_t* head;  // pointer to the ftirst (shortest) job
     // add other members if needed
 } ThreadPool_job_queue_t;
 
@@ -24,7 +24,6 @@ typedef struct {
     ThreadPool_job_queue_t jobs;  // queue of jobs waiting for a thread to run
     // add other members if needed
 } ThreadPool_t;
-
 
 /**
 * C style constructor for creating a new ThreadPool object
