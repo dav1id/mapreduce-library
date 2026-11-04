@@ -6,9 +6,8 @@ pthread_mutex_t lock_mutex;
 pthread_cond_t thread_pool_filled;
 pthread_cond_t no_threads_running;
 
-extern pthread_cond_t mapper_using_mutex;
-
 static int num_threads_working = 0;
+static int parent_released = 0;
 
 void* Thread_run(ThreadPool_t *tp) {
     ThreadPool_job_queue_t* jobs = &tp->jobs;
@@ -16,20 +15,27 @@ void* Thread_run(ThreadPool_t *tp) {
     while (1) {
         pthread_mutex_lock(&lock_mutex);
 
-        while (jobs->size == 0)
+        while (jobs->size == 0) {
+            if (parent_released) {
+                pthread_mutex_unlock(&lock_mutex);
+                return NULL;
+            }
             pthread_cond_wait(&thread_pool_filled, &lock_mutex);
+        }
 
         //Run a job here
-        num_thread_working += 1;
+        num_threads_working += 1;
         ThreadPool_job_t* job = ThreadPool_get_job(tp);
         pthread_mutex_unlock(&lock_mutex);
 
         job->func(job->arg);
         free(job);
 
-        num_thread_working -= 1;
+        pthread_mutex_lock(&lock_mutex);
+        num_threads_working -= 1;
         if (jobs->size == 0 && num_threads_working == 0)
             pthread_cond_signal(&no_threads_running);
+        pthread_mutex_unlock(&lock_mutex);
     }
 }
 
@@ -50,8 +56,10 @@ static int threads_created;
 
 ThreadPool_t* ThreadPool_create(unsigned int num) {
     ThreadPool_t* thread_pool = malloc(sizeof(ThreadPool_t));
+
     pthread_mutex_init(&lock_mutex, NULL);
     pthread_cond_init(&thread_pool_filled, NULL);
+    pthread_cond_init(&no_threads_running, NULL);
 
     thread_pool->threads = malloc(sizeof(pthread_t)*num);
     threads_created = num;
@@ -96,18 +104,42 @@ bool ThreadPool_add_job(ThreadPool_t* tp, thread_func_t func, void* arg) {
 
 
 void ThreadPool_check(ThreadPool_t *tp) {
-    ThreadPool_job_queue_t* jobs = tp->jobs;
-    pthread_cond_wait(&no_threads_running);
+    const ThreadPool_job_queue_t* jobs = &tp->jobs;
+
+    pthread_mutex_lock(&lock_mutex);
+
+    while (jobs->size != 0 || num_threads_working != 0)
+        pthread_cond_wait(&no_threads_running, &lock_mutex);
+
+    pthread_mutex_unlock(&lock_mutex);
 }
 
 void ThreadPool_destroy(ThreadPool_t* tp) {
-    ThreadPool_job_queue_t* jobs = tp->jobs;
     pthread_t* threads = tp->threads;
 
-    free(jobs);
+
+    pthread_mutex_lock(&lock_mutex);
+
+    parent_released = 1;
+    pthread_cond_broadcast(&thread_pool_filled);
+
+    pthread_mutex_unlock(&lock_mutex);
 
     for (int i = 0; i < threads_created; ++i)
-        free(threads[0]);
+        pthread_join(threads[i], NULL);
 
+    // in case any jobs weren't freed from memory
+    ThreadPool_job_t* job = tp->jobs.head;
+    while (job != NULL) {
+        ThreadPool_job_t* next = job->next;
+        free(job);
+        job = next;
+    }
+
+    pthread_mutex_destroy(&lock_mutex);
+    pthread_cond_destroy(&thread_pool_filled);
+    pthread_cond_destroy(&no_threads_running);
+
+    free(threads);
     free(tp);
 }

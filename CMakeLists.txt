@@ -9,5 +9,5 @@ add_executable(assignment_two
         distwc.c
         mapreduce.h
         threadpool.h
-        init_map_reduce.c
-        init_threadpool.c)
+        map_reduce.c
+        threadpool.c)

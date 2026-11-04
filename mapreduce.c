@@ -11,8 +11,6 @@ the reduce phase of MapReduce. By keeping a fixed number of threads in reserve, 
 minimize the overhead of thread creation and destruction.
 */
 
-pthread_mutex_t all_partition_mutex;
-pthread_cond_t mapper_using_mutex;
 
 typedef struct partition_pair {
     char* key;
@@ -58,7 +56,7 @@ void MR_Emit(char* key, char* value) {
 
     // put into ascending order the (key, value) pair
     while (curr != NULL) {
-        if (strcmp(key, curr->key) < 0)
+        if (strcmp(key, curr->key) <= 0)
             break;
             // Our new pair should come before the curr pair
             /*

@@ -1,0 +1,11 @@
+cmake-build-debug/
+cmake-build-*/
+.idea/
+CMakeLists.txt
+.DS_Store
+.AppleDouble
+.LSOverride
+
+*.o
+wordcount
+*.dSYM
