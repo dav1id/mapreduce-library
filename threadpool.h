@@ -77,4 +77,12 @@ void* Thread_run(ThreadPool_t* tp);
 */
 void ThreadPool_check(ThreadPool_t *tp);
 
+
+/**
+    Return the address of the mutex lock that has been created for map_reduce. Once the job queue is empty
+    (no more reducer jobs), thread_pool_get_jobs signals this mutex.
+**/
+
+pthread_mutex_t* getReductionMutex();
+
 #endif
