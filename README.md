@@ -1,8 +1,4 @@
-# - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-# Name : David Ola
-# SID : 1811947
-# CCID : doola
-# - - - - - - - - - - - - -- - - - - - - - - - - - - - - -
+# Forked from CMPUT379 Assignment 2: Map-Reduce Library
 
 Both the implementations of threadpool and mapreduce
 used synchronization and mutex locks for them to function
