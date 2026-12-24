@@ -1,7 +1,7 @@
 Forked from CMPUT379 Assignment 2: Map-Reduce Library
 
 
-# Map-Reduce Library
+#  Multithreaded MapReduce Library
 
 Both the implementations of threadpool and mapreduce
 used synchronization and mutex locks for them to function
